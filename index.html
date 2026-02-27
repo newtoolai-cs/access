@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+<base href="/acces/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remote Access Control</title>
+  <style>
+    :root{
+      --bg1:#6a00ff;
+      --bg2:#ff3db8;
+      --card: rgba(255,255,255,.10);
+      --card2: rgba(255,255,255,.16);
+      --stroke: rgba(255,255,255,.22);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.72);
+      --glow: rgba(255,255,255,.45);
+      --shadow: 0 18px 60px rgba(0,0,0,.25);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; color:var(--text); }
+    button{ font-family: inherit; }
+
+    body{
+      overflow:hidden;
+      background:
+        radial-gradient(1200px 900px at 15% 10%, rgba(255,255,255,.18), transparent 60%),
+        radial-gradient(1000px 800px at 90% 20%, rgba(255,255,255,.12), transparent 55%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    /* abstract shapes */
+    .fx{
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.95;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,.18));
+    }
+    .shape{
+      position:absolute;
+      border: 2px solid rgba(255,255,255,.55);
+      box-shadow: 0 0 18px rgba(255,255,255,.18);
+      opacity:.9;
+    }
+    .circle{ border-radius:999px; }
+    .square{ border-radius:14px; transform: rotate(12deg); }
+    .line{
+      height:2px; border:none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+      box-shadow: 0 0 16px rgba(255,255,255,.22);
+    }
+    .cross{
+      width:44px; height:44px; border:none;
+      position:absolute;
+      filter: drop-shadow(0 0 14px rgba(255,255,255,.20));
+      opacity:.85;
+    }
+    .cross::before,.cross::after{
+      content:"";
+      position:absolute; left:50%; top:50%;
+      width:44px; height:2px;
+      background: rgba(255,255,255,.75);
+      transform: translate(-50%,-50%) rotate(45deg);
+      border-radius:2px;
+    }
+    .cross::after{
+      transform: translate(-50%,-50%) rotate(-45deg);
+    }
+
+    .wrap{
+      position:relative;
+      height:100%;
+      display:grid;
+      place-items:center;
+      padding: 24px;
+    }
+
+    .card{
+      width:min(520px, 92vw);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08));
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 28px 22px;
+    }
+
+    .title{
+      text-align:center;
+      font-weight: 800;
+      letter-spacing: .12em;
+      font-size: clamp(20px, 3.6vw, 28px);
+      text-transform: uppercase;
+      margin: 6px 0 18px;
+      text-shadow: 0 0 22px rgba(255,255,255,.15);
+    }
+
+    .sub{
+      text-align:center;
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+
+    .btn{
+      width:100%;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-weight: 800;
+      letter-spacing:.12em;
+      text-transform: uppercase;
+      color: rgba(32, 0, 52, .92);
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.78));
+      cursor:pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 1px rgba(255,255,255,.26) inset;
+      transition: transform .14s ease, filter .14s ease;
+    }
+    .btn:active{ transform: scale(.985); }
+    .btn:hover{ filter: brightness(1.04); }
+
+    .progressWrap{
+      margin-top: 6px;
+      display:grid;
+      gap:10px;
+    }
+    .bar{
+      width:100%;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.10);
+      overflow:hidden;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.06) inset;
+    }
+    .fill{
+      height:100%;
+      width:0%;
+      border-radius:999px;
+      background: linear-gradient(90deg, rgba(255,255,255,.92), rgba(255,255,255,.55));
+      box-shadow: 0 0 18px rgba(255,255,255,.22);
+      transition: width .06s linear;
+    }
+
+    .options{
+      display:grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .opt{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      padding: 14px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.22);
+      background: rgba(255,255,255,.08);
+      cursor:pointer;
+      user-select:none;
+      transition: transform .14s ease, background .14s ease, border-color .14s ease;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.04) inset;
+    }
+    .opt:hover{ transform: translateY(-1px); background: rgba(255,255,255,.11); }
+    .dot{
+      width: 14px; height:14px;
+      border-radius:999px;
+      border: 2px solid rgba(255,255,255,.72);
+      box-shadow: 0 0 14px rgba(255,255,255,.18);
+      flex: 0 0 auto;
+      position:relative;
+    }
+    .opt.selected{
+      border-color: rgba(255,255,255,.55);
+      background: rgba(255,255,255,.14);
+    }
+    .opt.selected .dot::after{
+      content:"";
+      position:absolute; inset:3px;
+      border-radius:999px;
+      background: rgba(255,255,255,.9);
+      box-shadow: 0 0 16px rgba(255,255,255,.18);
+    }
+    .optText{
+      font-weight: 700;
+      letter-spacing:.02em;
+    }
+
+    .footerBtn{
+      margin-top: 16px;
+      display:none;
+    }
+    .footerBtn.show{ display:block; }
+
+    .fade{
+      animation: fade .22s ease both;
+    }
+    @keyframes fade{
+      from{ opacity:0; transform: translateY(6px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="fx" aria-hidden="true">
+    <!-- circles -->
+    <div class="shape circle" style="width:120px;height:120px;left:6%;top:14%;border-color:rgba(255,255,255,.45)"></div>
+    <div class="shape circle" style="width:70px;height:70px;left:78%;top:9%;border-color:rgba(255,255,255,.55)"></div>
+    <div class="shape circle" style="width:160px;height:160px;left:72%;top:58%;border-color:rgba(255,255,255,.35)"></div>
+
+    <!-- squares -->
+    <div class="shape square" style="width:88px;height:88px;left:12%;top:64%;border-color:rgba(255,255,255,.45)"></div>
+    <div class="shape square" style="width:54px;height:54px;left:88%;top:36%;border-color:rgba(255,255,255,.55);transform:rotate(-18deg)"></div>
+
+    <!-- lines -->
+    <div class="shape line" style="width:240px;left:10%;top:42%"></div>
+    <div class="shape line" style="width:320px;left:62%;top:78%;opacity:.75"></div>
+    <div class="shape line" style="width:180px;left:68%;top:26%;opacity:.7"></div>
+
+    <!-- crosses -->
+    <div class="cross" style="left:24%;top:22%;transform:rotate(10deg)"></div>
+    <div class="cross" style="left:86%;top:18%;transform:rotate(-6deg);opacity:.7"></div>
+    <div class="cross" style="left:18%;top:82%;transform:rotate(18deg);opacity:.75"></div>
+  </div>
+
+  <main class="wrap">
+    <section class="card" id="card">
+      <div id="step1" class="fade">
+        <div class="title">REMOTE ACCESS CONTROL</div>
+        <button class="btn" id="startBtn">START</button>
+
+        <div class="progressWrap" id="loadingBlock" style="display:none;">
+          <div class="sub">LOADING</div>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="fill" id="fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="step3" style="display:none;" class="fade">
+        <div class="sub">CHOOSE HOW TO CONTROL</div>
+        <div class="options" id="options">
+          <div class="opt" data-value="Tongue control">
+            <div class="dot"></div>
+            <div class="optText">Tongue control</div>
+          </div>
+          <div class="opt" data-value="Gaze control">
+            <div class="dot"></div>
+            <div class="optText">Gaze control</div>
+          </div>
+          <div class="opt" data-value="Voice control">
+            <div class="dot"></div>
+            <div class="optText">Voice control</div>
+          </div>
+        </div>
+
+        <div class="footerBtn" id="turnOnWrap">
+          <button class="btn" id="turnOnBtn">TURN ON</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const startBtn = document.getElementById('startBtn');
+    const loadingBlock = document.getElementById('loadingBlock');
+    const fill = document.getElementById('fill');
+    const step1 = document.getElementById('step1');
+    const step3 = document.getElementById('step3');
+
+    const options = document.getElementById('options');
+    const turnOnWrap = document.getElementById('turnOnWrap');
+    const turnOnBtn = document.getElementById('turnOnBtn');
+
+    let selected = null;
+
+    startBtn.addEventListener('click', () => {
+      // swap button -> loading
+      startBtn.style.display = 'none';
+      loadingBlock.style.display = 'grid';
+
+      // animate progress
+      let p = 0;
+      const bar = loadingBlock.querySelector('[role="progressbar"]');
+
+      const timer = setInterval(() => {
+        // smooth-ish increments
+        p += Math.random() * 4 + 1.2; // 1.2..5.2
+        if (p >= 100) p = 100;
+
+        fill.style.width = p.toFixed(1) + '%';
+        bar.setAttribute('aria-valuenow', String(Math.round(p)));
+
+        if (p >= 100) {
+          clearInterval(timer);
+          // short pause then next step
+          setTimeout(() => {
+            step1.style.display = 'none';
+            step3.style.display = 'block';
+          }, 220);
+        }
+      }, 50);
+    });
+
+    options.addEventListener('click', (e) => {
+      const opt = e.target.closest('.opt');
+      if (!opt) return;
+
+      // mark selected
+      [...options.querySelectorAll('.opt')].forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+
+      selected = opt.dataset.value;
+      turnOnWrap.classList.add('show');
+    });
+
+    turnOnBtn.addEventListener('click', () => {
+      if (!selected) return;
+      // demo action
+      turnOnBtn.textContent = 'TURNING ON...';
+      turnOnBtn.disabled = true;
+
+      setTimeout(() => {
+        turnOnBtn.textContent = 'ON';
+      }, 650);
+    });
+  </script>
+</body>
+</html>
